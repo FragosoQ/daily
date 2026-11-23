@@ -1793,10 +1793,13 @@ function getPlanningFillColor(evoValue) {
                 const isMontagemHighlighted = cluster.countries.some(country => highlightedMontagemCountries.has(normalizeCountryKey(country)));
                 const isHighlighted = cluster.countries.some(country => highlightedTechnicalCountries.has(normalizeCountryKey(country)));
 
-                if (isMontagemHighlighted) {
-                    point.className = 'pulse-point pulse-point--montagem';
-                } else if (isHighlighted) {
+                // Prioridade: Instalação em curso (roxo) > Em produção (amarelo) > Instaladas (cyan)
+                if (isHighlighted) {
                     point.className = 'pulse-point pulse-point--highlighted';
+                    point.style.zIndex = '2';
+                } else if (isMontagemHighlighted) {
+                    point.className = 'pulse-point pulse-point--montagem';
+                    point.style.zIndex = '1';
                 } else {
                     point.className = 'pulse-point';
                 }
