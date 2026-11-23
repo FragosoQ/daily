@@ -1177,13 +1177,53 @@
             addTechnicalCardBtn.classList.toggle('hover:bg-blue-700', !reachedLimit);
         }
 
+        let installationCountries = new Set();
+
+        // Pontos roxos = países dos cartões da Equipa Técnica + países com STATUS "Em Instalação" na folha
         function updateHighlightedMapPoints() {
-            highlightedTechnicalCountries = new Set(
-                [...technicalTeamList.querySelectorAll('.technical-country-select')].map(select => normalizeCountryKey(select.value))
-            );
+            highlightedTechnicalCountries = new Set([
+                ...[...technicalTeamList.querySelectorAll('.technical-country-select')].map(select => normalizeCountryKey(select.value)),
+                ...installationCountries
+            ]);
 
             if (worldFeatures) {
                 renderGeoMap();
+            }
+        }
+
+        const installationsSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1w-2Umjj5Y-N0Xzh98C2lKj7wiLYlMte6k6LPhAMmGp4/gviz/tq?tqx=out:csv&sheet=Folha1';
+
+        async function loadInstallationsFromSheet() {
+            try {
+                const response = await fetch(installationsSheetCsvUrl, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const rows = parseCsv(await response.text()).slice(1);
+
+                // Coluna D = PAÍS, coluna H = STATUS
+                // Coluna G = Técnico Responsável
+                const installationRows = rows
+                    .filter(columns => normalizeCountryKey(columns[7]) === 'EM INSTALACAO')
+                    .map(columns => ({
+                        country: (columns[3] || '').trim().toUpperCase(),
+                        name: (columns[6] || '').trim()
+                    }))
+                    .filter(row => row.country);
+
+                installationCountries = new Set(installationRows.map(row => normalizeCountryKey(row.country)));
+
+                // Cria um cartão na Equipa Técnica para cada instalação em curso que ainda não tenha cartão
+                installationRows.forEach(row => {
+                    const hasCard = appState.technicalTeam.some(member => normalizeCountryKey(member.country) === normalizeCountryKey(row.country));
+                    if (hasCard || technicalCardsCount >= maxTechnicalCards) return;
+
+                    const newMember = { name: row.name, country: row.country };
+                    appState.technicalTeam.push(newMember);
+                    createTechnicalCard(newMember);
+                });
+
+                updateHighlightedMapPoints();
+            } catch (error) {
+                console.error('Erro ao carregar instalações:', error);
             }
         }
 
@@ -1486,6 +1526,8 @@ function getPlanningFillColor(evoValue) {
         }
 
         loadPlanningFromSheet();
+        loadInstallationsFromSheet();
+        setInterval(loadInstallationsFromSheet, 1000 * 60 * 15);
 
         // Logo da visita do dia: separador "visits" (Dia planeado = hoje -> usa o URL da coluna Logo)
         const visitsSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1Fua0xkGpNYN2iJajUMChg8rdVB4UNf9Q6owSGZ9X_04/gviz/tq?tqx=out:csv&sheet=visits';
