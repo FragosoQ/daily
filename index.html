@@ -1200,12 +1200,12 @@
                 const rows = parseCsv(await response.text()).slice(1);
 
                 // Coluna D = PAÍS, coluna H = STATUS
-                // Coluna G = Técnico Responsável
+                // Coluna G = Técnico Responsável; se a coluna F (Numero Instalação) tiver "ATO", mostra "ATO"
                 const installationRows = rows
                     .filter(columns => normalizeCountryKey(columns[7]) === 'EM INSTALACAO')
                     .map(columns => ({
                         country: (columns[3] || '').trim().toUpperCase(),
-                        name: (columns[6] || '').trim()
+                        name: /\bATO/.test(normalizeCountryKey(columns[5])) ? 'ATO' : (columns[6] || '').trim()
                     }))
                     .filter(row => row.country);
 
