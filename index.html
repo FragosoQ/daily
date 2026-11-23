@@ -1180,6 +1180,7 @@
         }
 
         let installationCountries = new Set();
+        let installedCountries = null;
 
         // Pontos roxos = países dos cartões da Equipa Técnica + países com STATUS "Em Instalação" na folha
         function updateHighlightedMapPoints() {
@@ -1531,6 +1532,33 @@ function getPlanningFillColor(evoValue) {
         loadInstallationsFromSheet();
         setInterval(loadInstallationsFromSheet, 1000 * 60 * 15);
 
+        // Pontos cyan (Multiwashers instaladas): países da coluna A do separador "Countries"
+        const installedSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1w-2Umjj5Y-N0Xzh98C2lKj7wiLYlMte6k6LPhAMmGp4/gviz/tq?tqx=out:csv&sheet=Countries';
+
+        async function loadInstalledCountriesFromSheet() {
+            try {
+                const response = await fetch(installedSheetCsvUrl, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const text = await response.text();
+                if (/^\s*<!DOCTYPE html/i.test(text)) throw new Error('Folha sem acesso público');
+
+                installedCountries = new Set(
+                    parseCsv(text)
+                        .map(columns => normalizeCountryKey(columns[0]))
+                        .filter(Boolean)
+                );
+
+                if (worldFeatures) {
+                    renderGeoMap();
+                }
+            } catch (error) {
+                console.error('Erro ao carregar países instalados:', error);
+            }
+        }
+
+        loadInstalledCountriesFromSheet();
+        setInterval(loadInstalledCountriesFromSheet, 1000 * 60 * 15);
+
         // Logo da visita do dia: separador "visits" (Dia planeado = hoje -> usa o URL da coluna Logo)
         const visitsSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1Fua0xkGpNYN2iJajUMChg8rdVB4UNf9Q6owSGZ9X_04/gviz/tq?tqx=out:csv&sheet=visits';
         const visitorLogoPreview = document.getElementById('visitorLogoPreview');
@@ -1680,6 +1708,12 @@ function getPlanningFillColor(evoValue) {
             { name: "TAIWAN", lat: 25.033, lon: 121.5654 },
             { name: "UK", lat: 51.5074, lon: -0.1278 },
             { name: "USA", lat: 38.9072, lon: -77.0369 },
+            { name: "COREIA DO SUL", lat: 37.5665, lon: 126.978 },
+            { name: "COSTA RICA", lat: 9.9281, lon: -84.0907 },
+            { name: "EQUADOR", lat: -0.1807, lon: -78.4678 },
+            { name: "INGLATERRA", lat: 51.5074, lon: -0.1278 },
+            { name: "PERU", lat: -12.0464, lon: -77.0428 },
+            { name: "QUIRGUISTÃO", lat: 42.8746, lon: 74.5698 },
             { name: "UZBEQUISTÃO", lat: 41.2995, lon: 69.2401 }
         ];
 
@@ -1729,6 +1763,14 @@ function getPlanningFillColor(evoValue) {
                 .attr('d', path);
 
             const projectedPoints = countriesWithCoords
+                .filter(country => {
+                    // Enquanto a folha "Countries" não carregar, mostra todos os países (comportamento anterior)
+                    if (!installedCountries) return true;
+                    const key = normalizeCountryKey(country.name);
+                    return installedCountries.has(key)
+                        || highlightedTechnicalCountries.has(key)
+                        || highlightedMontagemCountries.has(key);
+                })
                 .map(country => {
                     const projected = projection([country.lon, country.lat]);
                     if (!projected) return null;
