@@ -1532,8 +1532,8 @@ function getPlanningFillColor(evoValue) {
         loadInstallationsFromSheet();
         setInterval(loadInstallationsFromSheet, 1000 * 60 * 15);
 
-        // Pontos cyan (Multiwashers instaladas): países da coluna A do separador "Countries"
-        const installedSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1w-2Umjj5Y-N0Xzh98C2lKj7wiLYlMte6k6LPhAMmGp4/gviz/tq?tqx=out:csv&sheet=Countries';
+        // Pontos cyan (Multiwashers instaladas): países da coluna A do separador "COUNT"
+        const installedSheetCsvUrl = 'https://docs.google.com/spreadsheets/d/1w-2Umjj5Y-N0Xzh98C2lKj7wiLYlMte6k6LPhAMmGp4/gviz/tq?tqx=out:csv&sheet=COUNT';
 
         async function loadInstalledCountriesFromSheet() {
             try {
@@ -1714,7 +1714,15 @@ function getPlanningFillColor(evoValue) {
             { name: "INGLATERRA", lat: 51.5074, lon: -0.1278 },
             { name: "PERU", lat: -12.0464, lon: -77.0428 },
             { name: "QUIRGUISTÃO", lat: 42.8746, lon: 74.5698 },
-            { name: "UZBEQUISTÃO", lat: 41.2995, lon: 69.2401 }
+            { name: "UZBEQUISTÃO", lat: 41.2995, lon: 69.2401 },
+            { name: "TUNÍSIA", lat: 36.8065, lon: 10.1815 },
+            { name: "EGITO", lat: 30.0444, lon: 31.2357 },
+            { name: "MARROCOS", lat: 34.0209, lon: -6.8416 },
+            { name: "ANGOLA", lat: -8.839, lon: 13.2894 },
+            { name: "MOÇAMBIQUE", lat: -25.9692, lon: 32.5732 },
+            { name: "ÁFRICA DO SUL", lat: -25.7479, lon: 28.2293 },
+            { name: "PARAGUAI", lat: -25.2637, lon: -57.5759 },
+            { name: "IRÃO", lat: 35.6892, lon: 51.389 }
         ];
 
         const mapStage = document.querySelector('.map-stage');
@@ -1764,7 +1772,7 @@ function getPlanningFillColor(evoValue) {
 
             const projectedPoints = countriesWithCoords
                 .filter(country => {
-                    // Enquanto a folha "Countries" não carregar, mostra todos os países (comportamento anterior)
+                    // Enquanto a folha "COUNT" não carregar, mostra todos os países (comportamento anterior)
                     if (!installedCountries) return true;
                     const key = normalizeCountryKey(country.name);
                     return installedCountries.has(key)
