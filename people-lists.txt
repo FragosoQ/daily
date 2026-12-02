@@ -24,6 +24,7 @@ Joseph
 Monteiro
 
 [EQUIPA_TECNICA]
+-
 Tiago
 Diogo
 Miguel
